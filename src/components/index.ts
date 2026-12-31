@@ -13,3 +13,4 @@ export { CoupleControlsHUD } from './CoupleControlsHUD';
 export { AttractionPromptButton } from './AttractionPromptButton';
 export { SoundTheatreModal } from './SoundTheatreModal';
 export { PhotoGalleryModal } from './PhotoGalleryModal';
+export { PasswordGate } from './PasswordGate';

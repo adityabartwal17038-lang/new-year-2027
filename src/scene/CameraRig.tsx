@@ -85,6 +85,12 @@ export function CameraRig({
     z: 0,
     initialized: false,
   });
+  const prevShipPosRef = useRef<{ x: number; y: number; z: number; initialized: boolean }>({
+    x: 0,
+    y: 0,
+    z: 0,
+    initialized: false,
+  });
   const isMobileRef = useRef(isMobile);
   const onProgressRef = useRef(onCinematicProgress);
   const onCompleteRef = useRef(onCinematicComplete);
@@ -660,23 +666,15 @@ export function CameraRig({
     tweenRef.current = tl;
   }, [surprisePhase, phase, camera]);
 
-  // Smooth scenic camera glide when entering Bonfire, Sound Theatre, Giant Wheel, Cruise, or Cozy House
+  // Smooth consistent camera glide when entering OR leaving ANY attraction (same cozy zoom effect!)
   useEffect(() => {
     const prev = prevAttractionRef.current;
     prevAttractionRef.current = activeAttraction;
     if (phase !== 'world' || prev === activeAttraction) return;
 
-    const returningFromCruise = prev === 'cruise' && activeAttraction === null;
-    if (
-      !returningFromCruise &&
-      activeAttraction !== 'bonfire' &&
-      activeAttraction !== 'wheel' &&
-      activeAttraction !== 'cruise' &&
-      activeAttraction !== 'house' &&
-      activeAttraction !== 'theatre' &&
-      activeAttraction !== 'heart_hug' &&
-      activeAttraction !== 'dance_floor'
-    ) {
+    const isExitingAny = prev !== null && activeAttraction === null;
+    const isModalAttraction = activeAttraction === 'gallery';
+    if (!isExitingAny && isModalAttraction) {
       return;
     }
 
@@ -690,17 +688,81 @@ export function CameraRig({
           z: controlsRef.current.target.z,
         }
       : { x: 0, y: 3, z: 0 };
+    const fovState = { value: camera instanceof THREE.PerspectiveCamera ? camera.fov : 48 };
+    const mobile = isMobileRef.current;
+    const baseFov = mobile ? 52 : 48;
 
     let targetPos = { x: 0, y: 6, z: 10 };
     let targetLook = { x: 0, y: 2, z: 0 };
+    let targetFov = baseFov;
 
-    if (returningFromCruise) {
-      const cr = ISLAND_ATTRACTIONS.cruise;
-      const rad = Math.hypot(cr.x, cr.z) || 1;
-      const outX = cr.x / rad;
-      const outZ = cr.z / rad;
-      targetPos = { x: cr.x + outX * 10.5, y: 6.5, z: cr.z + outZ * 10.5 };
-      targetLook = { x: cr.x, y: 2.0, z: cr.z };
+    if (isExitingAny && prev) {
+      // Exact same cozy follow-zoom framing & pivot lock used outside Our House, applied to ALL exits!
+      let exitX = coupleControlRef.current.worldX;
+      let exitZ = coupleControlRef.current.worldZ;
+      let exitYaw = 0;
+
+      if (prev === 'wheel') {
+        const def = ISLAND_ATTRACTIONS.wheel;
+        exitX = def.x + Math.sin(def.rotationY) * 5.4;
+        exitZ = def.z + Math.cos(def.rotationY) * 5.4;
+        exitYaw = def.rotationY;
+      } else if (prev === 'house') {
+        const def = ISLAND_ATTRACTIONS.house;
+        exitX = def.x + Math.sin(def.rotationY) * 5.2;
+        exitZ = def.z + Math.cos(def.rotationY) * 5.2;
+        exitYaw = def.rotationY;
+      } else if (prev === 'cruise') {
+        const def = ISLAND_ATTRACTIONS.cruise;
+        exitX = def.x;
+        exitZ = def.z;
+        exitYaw = def.rotationY;
+      } else if (prev === 'bonfire') {
+        const def = ISLAND_ATTRACTIONS.bonfire;
+        exitX = def.x + Math.sin(def.rotationY) * 2.15;
+        exitZ = def.z + Math.cos(def.rotationY) * 2.15;
+        exitYaw = def.rotationY;
+      } else if (prev === 'theatre') {
+        const def = ISLAND_ATTRACTIONS.theatre;
+        exitX = def.x + Math.sin(def.rotationY) * 2.1;
+        exitZ = def.z + Math.cos(def.rotationY) * 2.1;
+        exitYaw = def.rotationY;
+      } else if (prev === 'gallery') {
+        const def = ISLAND_ATTRACTIONS.gallery;
+        exitX = def.x + Math.sin(def.rotationY) * 3.2;
+        exitZ = def.z + Math.cos(def.rotationY) * 3.2;
+        exitYaw = def.rotationY;
+      } else if (prev === 'heart_hug') {
+        const def = ISLAND_ATTRACTIONS.heart_hug;
+        exitX = def.x;
+        exitZ = def.z;
+        exitYaw = def.rotationY;
+      } else if (prev === 'dance_floor') {
+        const def = ISLAND_ATTRACTIONS.dance_floor;
+        exitX = def.x;
+        exitZ = def.z;
+        exitYaw = def.rotationY;
+      }
+
+      const exitY = terrainHeightAt(exitX, exitZ);
+      const followDist = mobile ? 13.4 : 10.6;
+      const followHeight = mobile ? 5.6 : 4.7;
+      // Place camera neatly behind/front-3/4 facing the couple cleanly centered at eye level
+      targetPos = {
+        x: exitX + Math.sin(exitYaw) * followDist + Math.cos(exitYaw) * 1.4,
+        y: exitY + followHeight,
+        z: exitZ + Math.cos(exitYaw) * followDist - Math.sin(exitYaw) * 1.4,
+      };
+      targetLook = {
+        x: exitX,
+        y: exitY + 1.35,
+        z: exitZ,
+      };
+      prevShipPosRef.current.initialized = false;
+      prevCouplePosRef.current.x = exitX;
+      prevCouplePosRef.current.y = exitY;
+      prevCouplePosRef.current.z = exitZ;
+      prevCouplePosRef.current.initialized = true;
     } else if (activeAttraction === 'bonfire') {
       const bf = ISLAND_ATTRACTIONS.bonfire;
       targetPos = { x: bf.x - 4.2, y: 4.5, z: bf.z + 5.8 };
@@ -721,6 +783,7 @@ export function CameraRig({
       const wh = ISLAND_ATTRACTIONS.wheel;
       targetPos = { x: wh.x + 9.2, y: 14.5, z: wh.z + 15.8 };
       targetLook = { x: 0, y: 19.5, z: -24 };
+      targetFov = mobile ? 56 : 52;
     } else if (activeAttraction === 'cruise') {
       const ship = cruiseDeckPoseRef.current;
       const sx = ship.shipX;
@@ -729,8 +792,13 @@ export function CameraRig({
       const outX = sx / rad;
       const outZ = sz / rad;
       // Frame the kneeling proposal on the open golden bow deck + ship fireworks overhead!
-      targetPos = { x: ship.x + outX * 10.6, y: 6.4, z: ship.z + outZ * 10.6 };
-      targetLook = { x: sx - outX * 1.4, y: 4.5, z: sz - outZ * 1.4 };
+      const cruiseDist = mobile ? 12.8 : 10.6;
+      targetPos = { x: ship.x + outX * cruiseDist, y: 6.4, z: ship.z + outZ * cruiseDist };
+      targetLook = { x: ship.x - outX * 0.6, y: 4.4, z: ship.z - outZ * 0.6 };
+      prevShipPosRef.current.x = ship.shipX;
+      prevShipPosRef.current.y = ship.shipY;
+      prevShipPosRef.current.z = ship.shipZ;
+      prevShipPosRef.current.initialized = true;
     } else if (activeAttraction === 'house') {
       const h = ISLAND_ATTRACTIONS.house;
       const baseH = terrainHeightAt(h.x, h.z);
@@ -748,83 +816,111 @@ export function CameraRig({
     isAnimatingRef.current = true;
     const tl = gsap.timeline({
       onComplete: () => {
+        if (controlsRef.current) {
+          controlsRef.current.target.set(targetLook.x, targetLook.y, targetLook.z);
+          controlsRef.current.update();
+        }
+        if (activeAttraction === 'cruise') {
+          const ship = cruiseDeckPoseRef.current;
+          prevShipPosRef.current.x = ship.shipX;
+          prevShipPosRef.current.y = ship.shipY;
+          prevShipPosRef.current.z = ship.shipZ;
+          prevShipPosRef.current.initialized = true;
+        }
+        prevCouplePosRef.current.x = coupleControlRef.current.worldX;
+        prevCouplePosRef.current.y = coupleControlRef.current.worldY;
+        prevCouplePosRef.current.z = coupleControlRef.current.worldZ;
+        prevCouplePosRef.current.initialized = true;
         isAnimatingRef.current = false;
         tweenRef.current = null;
       },
     });
 
+    const duration = isExitingAny ? 1.18 : 1.45;
     tl.to(
       startPos,
       {
         x: targetPos.x,
         y: targetPos.y,
         z: targetPos.z,
-        duration: 1.5,
+        duration,
         ease: 'power2.inOut',
         onUpdate: () => {
           camera.position.set(startPos.x, startPos.y, startPos.z);
         },
       },
       0,
-    ).to(
-      startLook,
-      {
-        x: targetLook.x,
-        y: targetLook.y,
-        z: targetLook.z,
-        duration: 1.5,
-        ease: 'power2.inOut',
-        onUpdate: () => {
-          if (controlsRef.current) {
-            controlsRef.current.target.set(startLook.x, startLook.y, startLook.z);
-            controlsRef.current.update();
-          }
+    )
+      .to(
+        startLook,
+        {
+          x: targetLook.x,
+          y: targetLook.y,
+          z: targetLook.z,
+          duration,
+          ease: 'power2.inOut',
+          onUpdate: () => {
+            if (controlsRef.current) {
+              controlsRef.current.target.set(startLook.x, startLook.y, startLook.z);
+              controlsRef.current.update();
+            }
+          },
         },
-      },
-      0,
-    );
+        0,
+      )
+      .to(
+        fovState,
+        {
+          value: targetFov,
+          duration,
+          ease: 'power2.inOut',
+          onUpdate: () => {
+            if (camera instanceof THREE.PerspectiveCamera) {
+              camera.fov = fovState.value;
+              camera.updateProjectionMatrix();
+            }
+          },
+        },
+        0,
+      );
 
     tweenRef.current = tl;
   }, [activeAttraction, phase, camera]);
 
-  // Subtle ambient parallax strictly on Stage 1 intro screen + smooth couple follow in 'world'
+  // Subtle ambient parallax strictly on Stage 1 intro screen + smooth couple & cruise delta follow in 'world'
   useFrame((state, rawDelta) => {
-    // Follow Leo & Maya smoothly as they walk OR sail aboard the luxury cruise around the island
     if (phase === 'world') {
-      if (activeAttraction === 'cruise' && !isAnimatingRef.current) {
+      // On the Cruise Ship: shift camera + target strictly by ship's frame-to-frame delta so zoom-in/out works smoothly!
+      if (activeAttraction === 'cruise') {
         const ship = cruiseDeckPoseRef.current;
-        const delta = Math.min(rawDelta, 0.05);
-        const rad = Math.hypot(ship.shipX, ship.shipZ) || 1;
-        const outX = ship.shipX / rad;
-        const outZ = ship.shipZ / rad;
-        // Smoothly orbit seaward beside the bow deck so Leo proposing to Maya & ship fireworks fill the view
-        const tx = ship.x + outX * 10.6;
-        const ty = 6.3;
-        const tz = ship.z + outZ * 10.6;
-        const lx = ship.shipX - outX * 1.4;
-        const ly = 4.4;
-        const lz = ship.shipZ - outZ * 1.4;
-
-        camera.position.x = THREE.MathUtils.lerp(camera.position.x, tx, Math.min(1, delta * 2.4));
-        camera.position.y = THREE.MathUtils.lerp(camera.position.y, ty, Math.min(1, delta * 2.4));
-        camera.position.z = THREE.MathUtils.lerp(camera.position.z, tz, Math.min(1, delta * 2.4));
-        if (controlsRef.current) {
-          controlsRef.current.target.x = THREE.MathUtils.lerp(
-            controlsRef.current.target.x,
-            lx,
-            Math.min(1, delta * 3.0),
-          );
-          controlsRef.current.target.y = THREE.MathUtils.lerp(
-            controlsRef.current.target.y,
-            ly,
-            Math.min(1, delta * 3.0),
-          );
-          controlsRef.current.target.z = THREE.MathUtils.lerp(
-            controlsRef.current.target.z,
-            lz,
-            Math.min(1, delta * 3.0),
-          );
-          controlsRef.current.update();
+        const prevS = prevShipPosRef.current;
+        if (!prevS.initialized) {
+          prevS.x = ship.shipX;
+          prevS.y = ship.shipY;
+          prevS.z = ship.shipZ;
+          prevS.initialized = true;
+        } else if (!isAnimatingRef.current) {
+          const dx = ship.shipX - prevS.x;
+          const dy = ship.shipY - prevS.y;
+          const dz = ship.shipZ - prevS.z;
+          const jumpSq = dx * dx + dy * dy + dz * dz;
+          if (jumpSq > 1e-8 && jumpSq < 16.0) {
+            camera.position.x += dx;
+            camera.position.y += dy;
+            camera.position.z += dz;
+            if (controlsRef.current) {
+              controlsRef.current.target.x += dx;
+              controlsRef.current.target.y += dy;
+              controlsRef.current.target.z += dz;
+            }
+          }
+          prevS.x = ship.shipX;
+          prevS.y = ship.shipY;
+          prevS.z = ship.shipZ;
+        } else {
+          prevS.x = ship.shipX;
+          prevS.y = ship.shipY;
+          prevS.z = ship.shipZ;
         }
         prevCouplePosRef.current.x = coupleControlRef.current.worldX;
         prevCouplePosRef.current.y = coupleControlRef.current.worldY;
@@ -832,6 +928,8 @@ export function CameraRig({
         prevCouplePosRef.current.initialized = true;
         return;
       }
+
+      prevShipPosRef.current.initialized = false;
 
       const ctrl = coupleControlRef.current;
       const prev = prevCouplePosRef.current;
@@ -864,6 +962,7 @@ export function CameraRig({
     }
 
     prevCouplePosRef.current.initialized = false;
+    prevShipPosRef.current.initialized = false;
 
     if (phase !== 'intro' || isAnimatingRef.current) return;
     const delta = Math.min(rawDelta, 0.05);

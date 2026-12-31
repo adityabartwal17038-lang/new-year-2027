@@ -415,8 +415,8 @@ export function PlazaCharacters({
 
     if (prev === 'wheel' && activeAttraction === null) {
       const def = ISLAND_ATTRACTIONS.wheel;
-      const exitX = def.x + Math.sin(def.rotationY) * 2.5;
-      const exitZ = def.z + Math.cos(def.rotationY) * 2.5;
+      const exitX = def.x + Math.sin(def.rotationY) * 5.4;
+      const exitZ = def.z + Math.cos(def.rotationY) * 5.4;
       const exitY = sampleGroundY(exitX, exitZ);
       coupleGroupRef.current.position.set(exitX, exitY, exitZ);
       coupleGroupRef.current.rotation.y = def.rotationY;

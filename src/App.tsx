@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { useState } from 'react';
 import {
   AtmosphericBackdrop,
   AttractionPromptButton,
@@ -11,6 +12,7 @@ import {
   CinematicOverlay,
   CoupleControlsHUD,
   OpeningScreen,
+  PasswordGate,
   PhotoGalleryModal,
   SoundTheatreModal,
   SurpriseOverlay,
@@ -78,6 +80,8 @@ export default function App() {
     removeUserPhoto,
   } = useUserPhotos();
 
+  const [showPasswordGate, setShowPasswordGate] = useState(false);
+
   const isInWorld = phase === 'world';
   const isCinematic = phase === 'entering';
   const isModalOpen = activeAttraction === 'theatre' || activeAttraction === 'gallery';
@@ -127,7 +131,18 @@ export default function App() {
           phase={phase}
           isIntroReady={isIntroReady}
           loadingProgress={loadingProgress}
-          onEnter={enterExperience}
+          onEnter={() => setShowPasswordGate(true)}
+        />
+      )}
+
+      {/* Secret 4-digit passcode gate (1204) required after Enter Experience to access the island */}
+      {phase === 'intro' && showPasswordGate && (
+        <PasswordGate
+          onUnlock={() => {
+            setShowPasswordGate(false);
+            enterExperience();
+          }}
+          onCancel={() => setShowPasswordGate(false)}
         />
       )}
 
