@@ -1,0 +1,228 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+
+  --color-midnight-950: #040511;
+  --color-midnight-900: #090b22;
+  --color-midnight-800: #131136;
+  --color-plum-800: #241447;
+  --color-violet-500: #7c5cff;
+  --color-violet-300: #bfb1ff;
+  --color-gold-200: #f9e9bd;
+  --color-gold-300: #f1d18a;
+  --color-gold-400: #dfb45e;
+  --color-gold-500: #c8963c;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    overscroll-behavior: none;
+    background-color: var(--color-midnight-950);
+    color: #f4f1ea;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  ::selection {
+    background-color: rgba(223, 180, 94, 0.28);
+    color: #fdf6e3;
+  }
+}
+
+/* Subtle cinematic background drifts (compositor-only: transform & opacity) */
+@keyframes auroraDriftA {
+  0%,
+  100% {
+    transform: translate3d(-4%, -2%, 0) scale(1);
+    opacity: 0.55;
+  }
+  50% {
+    transform: translate3d(5%, 3%, 0) scale(1.08);
+    opacity: 0.78;
+  }
+}
+
+@keyframes auroraDriftB {
+  0%,
+  100% {
+    transform: translate3d(4%, 3%, 0) scale(1.02);
+    opacity: 0.45;
+  }
+  50% {
+    transform: translate3d(-5%, -4%, 0) scale(1.12);
+    opacity: 0.7;
+  }
+}
+
+@keyframes horizonBreath {
+  0%,
+  100% {
+    opacity: 0.34;
+    transform: translate3d(-50%, 0, 0) scaleX(0.96);
+  }
+  50% {
+    opacity: 0.58;
+    transform: translate3d(-50%, 0, 0) scaleX(1.06);
+  }
+}
+
+@keyframes starTwinkle {
+  0%,
+  100% {
+    opacity: 0.2;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1.15);
+  }
+}
+
+@keyframes moteFloat {
+  0% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.75;
+  }
+  82% {
+    opacity: 0.55;
+  }
+  100% {
+    transform: translate3d(var(--mote-drift-x, 18px), -95px, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes shimmerSweep {
+  0% {
+    transform: translate3d(-120%, 0, 0);
+  }
+  100% {
+    transform: translate3d(120%, 0, 0);
+  }
+}
+
+@keyframes loaderTrackGlide {
+  0% {
+    transform: translate3d(-100%, 0, 0);
+  }
+  50% {
+    transform: translate3d(35%, 0, 0);
+  }
+  100% {
+    transform: translate3d(210%, 0, 0);
+  }
+}
+
+@keyframes gentleOrbitSlow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.aurora-layer-a {
+  animation: auroraDriftA 22s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.aurora-layer-b {
+  animation: auroraDriftB 28s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.horizon-glow-breath {
+  animation: horizonBreath 10s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.css-star-twinkle {
+  animation: starTwinkle var(--twinkle-duration, 4s) ease-in-out var(--twinkle-delay, 0s) infinite;
+  will-change: transform, opacity;
+}
+
+.css-mote-float {
+  animation: moteFloat var(--mote-duration, 12s) ease-in-out var(--mote-delay, 0s) infinite;
+  will-change: transform, opacity;
+}
+
+.loader-track-glide {
+  animation: loaderTrackGlide 2.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  will-change: transform;
+}
+
+.enter-btn-sheen {
+  transform: translate3d(-120%, 0, 0);
+}
+
+.enter-btn:hover .enter-btn-sheen,
+.enter-btn:focus-visible .enter-btn-sheen {
+  animation: shimmerSweep 900ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.ring-orbit-slow {
+  animation: gentleOrbitSlow 48s linear infinite;
+}
+
+/* Respect reduced motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  .aurora-layer-a,
+  .aurora-layer-b,
+  .horizon-glow-breath,
+  .css-star-twinkle,
+  .css-mote-float,
+  .loader-track-glide,
+  .ring-orbit-slow,
+  .enter-btn:hover .enter-btn-sheen,
+  .enter-btn:focus-visible .enter-btn-sheen {
+    animation: none !important;
+  }
+}
+
+/* Clean custom radial vignette & film grain feel without external assets */
+.midnight-vignette {
+  background: radial-gradient(
+    ellipse 85% 75% at 50% 48%,
+    rgba(6, 7, 22, 0.05) 0%,
+    rgba(5, 6, 18, 0.42) 62%,
+    rgba(3, 4, 12, 0.86) 100%
+  );
+}
+
+.title-gold-gradient {
+  background: linear-gradient(
+    180deg,
+    #fffdf7 0%,
+    #f5e4bc 55%,
+    #d9b167 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.year-luminous {
+  text-shadow:
+    0 0 28px rgba(241, 209, 138, 0.32),
+    0 0 64px rgba(124, 92, 255, 0.22);
+}
+
+.heading-luminous {
+  text-shadow:
+    0 8px 36px rgba(4, 5, 17, 0.65),
+    0 0 42px rgba(241, 209, 138, 0.16);
+}
